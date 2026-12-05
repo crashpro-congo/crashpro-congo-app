@@ -1,1 +1,200 @@
 
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101827">
+<title>CrashPro Congo</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101827;color:#fff;font-family:Arial,sans-serif}
+header{background:#17243a;padding:22px 16px;border-bottom:1px solid #34445d}
+header h1{margin:0;color:#45d6a0;font-size:25px}
+header p{color:#aab8ca;font-size:13px}
+main{max-width:650px;margin:auto;padding:16px}
+.card{background:#1b2940;border:1px solid #35465f;border-radius:14px;padding:17px;margin-bottom:15px}
+h2{font-size:17px;margin-top:0}
+label{display:block;color:#bdc9d9;font-size:13px;margin:12px 0 7px}
+select,input{width:100%;padding:13px;border-radius:9px;border:1px solid #52647d;background:#101827;color:white;font-size:16px}
+button{border:0;border-radius:9px;padding:13px;font-weight:bold;cursor:pointer}
+.add{width:100%;background:#32d69b;color:#10251e;margin-top:15px}
+.games{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.game{background:#293a55;color:white}
+.game.active{background:#32d69b;color:#10251e}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#263750;padding:13px;border-radius:10px}
+.stat small{color:#aab8ca}
+.stat strong{display:block;font-size:23px;margin-top:7px;color:#45d6a0}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:11px 5px;border-bottom:1px solid #35465f;text-align:left}
+th{color:#9eafc5}
+.delete{background:#51303a;color:#ffc3c3;padding:7px 10px}
+.danger{background:#51303a;color:#ffc3c3;width:100%;margin-top:12px}
+.notice{font-size:12px;line-height:1.6;color:#bdc9d9}
+footer{text-align:center;color:#8293a9;font-size:12px;padding:20px}
+</style>
+</head>
+<body>
+
+<header>
+<h1>🚀 CRASHPRO CONGO</h1>
+<p>TABLEAU DE BORD • ANALYSE STATISTIQUE</p>
+</header>
+
+<main>
+<div class="card">
+<h2>🎮 Sélection du jeu</h2>
+<div class="games">
+<button class="game active" id="aviator" onclick="choose('Aviator')">✈️ Aviator</button>
+<button class="game" id="jetx" onclick="choose('JetX')">🚀 JetX</button>
+</div>
+</div>
+
+<div class="card">
+<h2>📝 Enregistrer un multiplicateur</h2>
+<label>Jeu sélectionné</label>
+<input id="selected" value="Aviator" readonly>
+<label>Multiplicateur obtenu (exemple : 2.50)</label>
+<input id="multiplier" type="number" min="1" max="100000" step="0.01" placeholder="Ex : 2.50">
+<button class="add" onclick="addResult()">+ ENREGISTRER LE RÉSULTAT</button>
+</div>
+
+<div class="card">
+<h2>📊 Statistiques générales</h2>
+<div class="stats">
+<div class="stat"><small>Nombre de manches</small><strong id="total">0</strong></div>
+<div class="stat"><small>Moyenne</small><strong id="average">0.00x</strong></div>
+<div class="stat"><small>Multiplicateur maximum</small><strong id="maximum">0.00x</strong></div>
+<div class="stat"><small>Dernier résultat</small><strong id="last">—</strong></div>
+<div class="stat"><small>Résultats sous 1.50x</small><strong id="low">0</strong></div>
+<div class="stat"><small>Résultats à 2.00x ou plus</small><strong id="high">0</strong></div>
+</div>
+</div>
+
+<div class="card">
+<h2>📈 Historique des manches</h2>
+<p class="notice">Les résultats sont affichés du plus récent au plus ancien.</p>
+<div style="overflow-x:auto">
+<table>
+<thead><tr><th>Jeu</th><th>Multiplicateur</th><th>Date</th><th></th></tr></thead>
+<tbody id="history"></tbody>
+</table>
+</div>
+<p id="empty" class="notice">Aucun résultat enregistré pour le moment.</p>
+<button class="danger" onclick="clearHistory()">Effacer tout l'historique</button>
+</div>
+
+<div class="card">
+<h2>⚠️ Information importante</h2>
+<p class="notice">
+CrashPro Congo est un outil statistique. Il analyse uniquement les résultats déjà enregistrés. Les manches précédentes ne permettent pas de connaître le prochain multiplicateur. Aucun signal ni gain n'est garanti.
+</p>
+</div>
+</main>
+
+<footer>CRASHPRO CONGO © 2026<br>Version 1.0 • Analyse statistique uniquement</footer>
+
+<script>
+let game = "Aviator";
+let results = [];
+
+try {
+ results = JSON.parse(localStorage.getItem("crashResults") || "[]");
+ if (!Array.isArray(results)) results = [];
+} catch(e) {
+ results = [];
+}
+
+function save(){
+ localStorage.setItem("crashResults",JSON.stringify(results));
+}
+
+function choose(name){
+ game=name;
+ document.getElementById("selected").value=name;
+ document.getElementById("aviator").classList.toggle("active",name==="Aviator");
+ document.getElementById("jetx").classList.toggle("active",name==="JetX");
+ render();
+}
+
+function addResult(){
+ const field=document.getElementById("multiplier");
+ const value=Number(field.value);
+
+ if(!field.value || !Number.isFinite(value) || value<1 || value>100000){
+  alert("Entre un multiplicateur valide, supérieur ou égal à 1.");
+  return;
+ }
+
+ results.push({
+  id:Date.now(),
+  game:game,
+  value:value,
+  date:new Date().toLocaleString("fr-FR")
+ });
+
+ save();
+ field.value="";
+ render();
+}
+
+function removeResult(id){
+ if(!confirm("Supprimer ce résultat ?")) return;
+ results=results.filter(r=>r.id!==id);
+ save();
+ render();
+}
+
+function clearHistory(){
+ if(!results.length) return;
+ if(!confirm("Effacer tous les résultats enregistrés ?")) return;
+ results=[];
+ save();
+ render();
+}
+
+function render(){
+ const data=results.filter(r=>r.game===game);
+ const values=data.map(r=>r.value);
+ const total=values.length;
+ const sum=values.reduce((a,b)=>a+b,0);
+ const avg=total?sum/total:0;
+ const max=total?Math.max(...values):0;
+
+ document.getElementById("total").textContent=total;
+ document.getElementById("average").textContent=avg.toFixed(2)+"x";
+ document.getElementById("maximum").textContent=max.toFixed(2)+"x";
+ document.getElementById("last").textContent=total?values[total-1].toFixed(2)+"x":"—";
+ document.getElementById("low").textContent=values.filter(v=>v<1.5).length;
+ document.getElementById("high").textContent=values.filter(v=>v>=2).length;
+
+ const rows=document.getElementById("history");
+ rows.innerHTML="";
+
+ [...results].filter(r=>r.game===game).reverse().forEach(r=>{
+  const tr=document.createElement("tr");
+  const cells=[r.game,r.value.toFixed(2)+"x",r.date];
+  cells.forEach(value=>{
+   const td=document.createElement("td");
+   td.textContent=value;
+   tr.appendChild(td);
+  });
+  const td=document.createElement("td");
+  const btn=document.createElement("button");
+  btn.className="delete";
+  btn.textContent="X";
+  btn.onclick=()=>removeResult(r.id);
+  td.appendChild(btn);
+  tr.appendChild(td);
+  rows.appendChild(tr);
+ });
+
+ document.getElementById("empty").style.display=data.length?"none":"block";
+}
+
+render();
+</script>
+</body>
+  </html>
+  
